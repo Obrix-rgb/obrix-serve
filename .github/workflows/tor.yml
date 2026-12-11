@@ -1,0 +1,26 @@
+name: Tor (ağ testi)
+
+# Gerçek tor ağına çıkar; zaman zaman yavaş/kararsız olabilir.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"   # her pazartesi 04:00 UTC
+
+jobs:
+  onion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: tor kur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tor
+          tor --version
+      - name: Onion testleri
+        env:
+          OBRIX_TEST_TOR: "1"
+        run: python -m unittest tests.test_tor -v

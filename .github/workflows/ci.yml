@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: PHP ve Node kur (isteğe bağlı türlerin testleri için)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq php-cli nodejs npm
+
+      - name: Bağımlılıklar (test kolaylıkları)
+        run: python -m pip install --upgrade pip && python -m pip install flask fastapi uvicorn
+
+      - name: Birim + entegrasyon testleri
+        run: python -m unittest discover -s tests -t . -v
+
+  paket:
+    name: Paket kurulumu ve komut
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kur ve çalıştır
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip build
+          python -m pip install .
+          obrix --surum
+          obrix tani examples/php
+          obrix tani examples/wsgi
+          rm -rf dist && python -m build
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
